@@ -1,0 +1,432 @@
+{
+  "schemaVersion": 1,
+  "documentStatus": "PROPOSAL_ONLY_NOT_OWNER_APPROVAL",
+  "doNotUseAsRuntimeConfig": true,
+  "policyActivationAllowed": false,
+  "effectiveAtUtc": null,
+  "sourceOfTruth": "firebase",
+  "targetDatabase": "tidb-cloud",
+  "ownerApproval": {
+    "approvedBy": null,
+    "approvedAtUtc": null,
+    "changeReference": null
+  },
+  "confirmedGuardrails": [
+    "Keep Firebase and production unchanged until migration, reconciliation, backup/restore and cutover are separately accepted.",
+    "Keep the five protected account identities unchanged; do not infer the role of nursalim422@gmail.com.",
+    "Cashier submits a return; Admin performs first-stage review; Pimpinan makes the final return decision; refund payout is separate and Pimpinan-only.",
+    "No patient-return stock restoration before valid approval and recorded disposition.",
+    "Preserve separate A/B display views and switching; spoken queue numbers are digit-by-digit; voice and chime settings remain independent.",
+    "A cancelled visit is preserved as Batal Berobat, not deleted.",
+    "Opening shift float is cash custody, not omzet.",
+    "Patient-return medicine inspection/release is performed and recorded by Admin only after Pimpinan approval; quarantine remains non-sellable until both approval and Admin release event.",
+    "Morning shift queue A is assigned to Kasir 1 (assalamkasir1@gmail.com); evening shift queue B is assigned to Kasir 2 (assalamkasir2@gmail.com).",
+    "Audit retention minimum is one year, subject to longer legal/accounting retention and legal hold.",
+    "Queue lane A is assigned to Kasir 1 and lane B to Kasir 2; cashier-to-cashier transfer requires a reason, Admin may assist, Pimpinan has full authority, and every queue transaction/movement is audited.",
+    "All expenses are processed by Admin with Pimpinan approval; cash advances/cash-bon workflows are removed.",
+    "Supplier returns on already-paid invoices create a supplier receivable that remains Pending until an evidenced refund or offset is received.",
+    "Supplier invoices support multiple partial payments; each payment has date, amount and evidence; invoice is Lunas only when fully paid.",
+    "Monthly stock opname occurs on the first day; Admin counts and Pimpinan approves. Traceable stock with unknown HPP may be sold but its profit remains uncalculated; untraceable stock is quarantined.",
+    "New-system authentication uses Better Auth with TiDB; Pimpinan manages user registration and role assignment; no public self-registration; Firebase passwords are not migrated."
+  ],
+  "protectedAccounts": [
+    {
+      "email": "assalamkasir1@gmail.com",
+      "role": "kasir",
+      "label": "Kasir Pagi"
+    },
+    {
+      "email": "assalamkasir2@gmail.com",
+      "role": "kasir",
+      "label": "Kasir Sore"
+    },
+    {
+      "email": "assalamadmin@gmail.com",
+      "role": "admin",
+      "label": "Admin"
+    },
+    {
+      "email": "praktekrose@gmail.com",
+      "role": "pimpinan",
+      "label": "Pimpinan"
+    },
+    {
+      "email": "nursalim422@gmail.com",
+      "role": "unknown_must_verify",
+      "label": "Protected account; role not inferred"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D01",
+      "area": "Medicine units, fractional stock and precision",
+      "status": "owner_confirmed_unit_vocabulary_and_integer_stock",
+      "recommendation": {
+        "canonicalUnits": [
+          "tablet",
+          "kapsul",
+          "botol",
+          "pcs"
+        ],
+        "quantityScale": 0,
+        "quantityRule": "All four approved canonical stock units are counted as whole units; fractional quantity is rejected.",
+        "conversion": "Any outer packaging (for example strip, box or carton) must have an explicit per-medicine conversion factor to the approved canonical unit, proven from the package label/source. No automatic or assumed conversion.",
+        "migration": "Legacy quantities in unsupported units are preserved and quarantined for an explicit conversion map; no silent relabeling."
+      },
+      "ownerMustConfirm": [
+        "Source-verified conversion factors for any medicine currently recorded as strip/box/carton or another unit"
+      ],
+      "blocks": [
+        "Automatic conversion of legacy unsupported units until the medicine-specific factor is evidenced"
+      ],
+      "evidence": [
+        "Approved unit list and whole-unit rule from owner",
+        "Per-medicine package conversion evidence where required"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D05",
+      "area": "Patient-return medicine disposition",
+      "status": "owner_confirmed_admin_inspection_and_release_after_pimpinan_approval",
+      "recommendation": {
+        "submission": "Cashier submits a patient-return request tied to the original invoice line and original batch allocation.",
+        "approvals": [
+          "Admin review/approval",
+          "Pimpinan approval is mandatory before any return quantity is restored to inventory"
+        ],
+        "afterApproval": "After both approvals, returned quantity is recorded in a separate quarantined balance; it is not available to FEFO checkout.",
+        "release": "Admin is the designated role to perform/record the physical inspection and quarantine release, but only after Pimpinan approval is recorded. The medicine remains quarantined until Admin records a passing inspection and release event.",
+        "rejection": "Rejected, opened, damaged, expired or untraceable medicine remains non-sellable and is recorded with its disposition reason.",
+        "accounting": "Refund decision and inventory disposition are separate; approving a refund does not automatically make medicine sellable."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [
+        "Sellable stock release until Pimpinan approval and Admin inspection/release event are both recorded"
+      ],
+      "evidence": [
+        "Pimpinan approval event",
+        "Admin inspection and quarantine release record with original invoice/batch link"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D06",
+      "area": "Package discount and refund allocation",
+      "status": "owner_confirmed_discount_per_service_line",
+      "recommendation": {
+        "discountScope": "Discount is applied separately to each service item/line; do not apply a package-wide discount allocation across multiple service components.",
+        "snapshot": "At checkout, persist each service line's gross price, discount amount and net charge in integer Rupiah.",
+        "returnBasis": "A returned/cancelled service line reverses only that line's original stored net charge and discount; do not recalculate using current prices.",
+        "constraint": "Invoice totals equal the sum of service-line net charges; all calculations use integer Rupiah."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [],
+      "evidence": [
+        "Legacy app.js discount logic",
+        "Representative package receipts and partial-return examples",
+        "Source-parity tests"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D08",
+      "area": "Expense approval and self-approval",
+      "status": "owner_confirmed_admin_expense_with_pimpinan_approval",
+      "recommendation": {
+        "workflow": "All clinic expenses are entered/processed by Admin and require Pimpinan approval before posting as an approved expense.",
+        "selfApproval": "Admin cannot approve their own expense; Pimpinan is the approver.",
+        "audit": "Record requester, Admin recorder, Pimpinan approver, decision time, amount, category, evidence and reversal link."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [],
+      "evidence": [
+        "Written expense SOP",
+        "Role/approval threshold matrix"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D09",
+      "area": "Petty cash and reimbursements",
+      "status": "owner_confirmed_no_cash_advances_or_petty_cash_advances",
+      "recommendation": {
+        "workflow": "Remove cash advances, cash-bon and advance-settlement workflows from the application.",
+        "expenseControl": "All expenses are processed by Admin and are known to/approved by Pimpinan under D08.",
+        "reporting": "Only evidenced expense transactions are recorded; no outstanding employee-advance balance is created."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [],
+      "evidence": [
+        "Current petty-cash categories and sample records",
+        "Written cash-advance/reimbursement SOP"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D10",
+      "area": "Supplier-return credit recognition",
+      "status": "owner_confirmed_supplier_return_receivable_pending_until_settled",
+      "recommendation": {
+        "stock": "Supplier-return request has no stock effect; approved dispatch posts one negative movement against the original batch.",
+        "paidInvoice": "If the supplier invoice was already paid, record the returned value as a receivable/credit from the supplier.",
+        "pending": "Keep the supplier receivable Pending for as long as it remains unsettled; close it only when refund or offset is actually evidenced.",
+        "oversight": "Supplier return, receivable and settlement status must be visible to and known by Pimpinan; retain audit history."
+      },
+      "ownerMustConfirm": [
+        "Accepted evidence for supplier refund or offset settlement"
+      ],
+      "blocks": [
+        "Settlement evidence rules before closing supplier receivable"
+      ],
+      "evidence": [
+        "Supplier credit note examples",
+        "Supplier return SOP",
+        "Sample paid and unpaid supplier return cases"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D11",
+      "area": "Supplier partial and multiple payments",
+      "status": "owner_confirmed_partial_and_multiple_supplier_payments",
+      "recommendation": {
+        "targetModel": "Allow multiple payment events and partial allocations through a payment-to-payable allocation ledger.",
+        "invariants": "Each payment records date, amount and evidence. An allocation cannot exceed payment amount or remaining payable balance.",
+        "paidStatus": "An invoice is Lunas only when the entire obligation has been paid; otherwise the outstanding balance remains visible.",
+        "legacy": "A legacy lunas/paid boolean is status evidence only; never synthesize missing payment events or dates."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [],
+      "evidence": [
+        "Supplier payment samples",
+        "Bank/cash proof samples",
+        "Reconciliation to open invoices"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D12",
+      "area": "Shift close verification",
+      "status": "owner_confirmed_role_based_shift_close_verification",
+      "recommendation": {
+        "default": "The cashier who closes a shift cannot verify their own close.",
+        "workflow": "Preserve opening float, expected cash, counted cash, variance reason, verifier identity and timestamp as separate fields/events.",
+        "authority": "Kasir 1 and Kasir 2 shift closes are verified by Admin. Admin shift close is verified by Pimpinan.",
+        "audit": "Every close, verification, variance resolution and authorized reopening is recorded in audit."
+      },
+      "ownerMustConfirm": [
+        "Who may resolve a shift variance and authorize reopening, if different from the verifier"
+      ],
+      "blocks": [
+        "Variance-resolution and reopening permissions"
+      ],
+      "evidence": [
+        "Existing shift verification workflow",
+        "Written role matrix"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D13",
+      "area": "Patient refunds and payout evidence",
+      "status": "owner_confirmed_status_and_amount_reporting_only",
+      "recommendation": {
+        "approval": "No refund obligation may be approved without an explicit Pimpinan decision. Admin may perform the existing first-stage review, but cannot replace Pimpinan approval.",
+        "obligation": "Pimpinan approval creates a refund obligation; it does not by itself record that money has been paid.",
+        "payout": "Record refund status and amount only. When the refund has been transferred, Pimpinan-facing report states that it has been transferred and the amount (for example, 'sudah ditransfer Rp X ke rekening'). Do not require or store refund method, bank account number/name, destination account details, or transfer reference as mandatory fields. Keep approval status separate from transferred/paid status; never mark paid merely because Pimpinan approved it.",
+        "partialPayout": "Not enabled until a partial payout policy is explicitly approved."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [
+        "Only block status transition to transferred/paid until an authorized user records that transfer occurred and its amount; no bank-account catalogue or payment-method setup is required"
+      ],
+      "evidence": [
+        "Pimpinan approval event",
+        "Audit record of transferred status and amount"
+      ],
+      "ownerApprovalStatus": "clarified_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D14",
+      "area": "Non-cash settlement and cash-flow timing",
+      "status": "owner_confirmed_pimpinan_review_then_income_recognition",
+      "recommendation": {
+        "initialState": "Non-cash payment is recorded in pending_pimpinan_review and is not yet included in recognized income.",
+        "recognition": "After Pimpinan reviews and approves the payment, the amount is posted to recognized income.",
+        "settlement": "Income recognition and bank/provider settlement remain separate. Until settlement evidence exists, the amount remains in a pending/clearing balance, not available bank cash.",
+        "rejection": "Pimpinan rejection leaves the item out of recognized income and records the reason.",
+        "reversal": "A subsequent failed/reversed settlement creates an attributable reversal/adjustment; never erase the original review/payment event.",
+        "fees": "Provider fees are recorded separately so gross recognized income and net settlement can be reconciled."
+      },
+      "ownerMustConfirm": [
+        "Supported non-cash channels and source evidence for later settlement matching"
+      ],
+      "blocks": [
+        "Non-cash income recognition endpoint until Pimpinan review is implemented"
+      ],
+      "evidence": [
+        "Pimpinan review event",
+        "Settlement evidence kept separate"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D15",
+      "area": "Opening stock and HPP",
+      "status": "owner_confirmed_monthly_first_day_admin_count_pimpinan_approval",
+      "recommendation": {
+        "openingCount": "Perform stock opname on the first day of each month; Admin counts physical stock by medicine and batch and Pimpinan reviews/approves the result.",
+        "valuation": "Use documented supplier purchase cost or another explicitly approved valuation source; never infer HPP from selling price.",
+        "knownBatchUnknownHpp": "If batch and expiry are clear but HPP is unknown, keep quantity recorded and saleable; visibly mark HPP unknown and exclude that item's profit from valid profit calculation until verified.",
+        "unknownLineage": "If batch origin or expiry cannot be established, quarantine the quantity; it is not sellable until verified.",
+        "expiredOrDamaged": "Expired or damaged stock remains quarantined pending Pimpinan disposition.",
+        "legacyDataset": "Existing Firebase operational dataset is dummy/testing data; do not promote it to genuine opening balances. Establish production opening stock through approved physical count."
+      },
+      "ownerMustConfirm": [
+        "Initial stock opname/cutover date and approved treatment of each quarantined item"
+      ],
+      "blocks": [
+        "Opening-balance posting and live stock cutover"
+      ],
+      "evidence": [
+        "Signed stocktake sheets",
+        "Batch/expiry photographs or source records",
+        "Purchase invoices/HPP evidence",
+        "Source dataset classification"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D16",
+      "area": "Queue A/B and active-call concurrency",
+      "status": "owner_confirmed_shift_lanes_transfer_admin_assist_pimpinan_full_authority",
+      "recommendation": {
+        "laneRule": "Morning shift uses lane A assigned to Kasir 1 (assalamkasir1@gmail.com); evening shift uses lane B assigned to Kasir 2 (assalamkasir2@gmail.com).",
+        "transfer": "A cashier may transfer a patient/ticket to another cashier/shift only with a recorded reason and an auditable handover event.",
+        "admin": "Admin may assist with queue transfers/moves; the acting Admin and reason are recorded.",
+        "pimpinan": "Pimpinan has full authority to manage, transfer, override and correct queue assignments, with audit.",
+        "audit": "Every queue transaction and movement, including registration, call, recall, cancellation, transfer and override, is recorded with actor, timestamp, before/after state and reason where applicable.",
+        "activeCall": "One active call per lane/shift; A and B may each have one active call at the same time.",
+        "display": "Changing the TV view does not reset counters, active calls or ticket history."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [],
+      "evidence": [
+        "Owner confirmation of separate lanes per shift",
+        "Approved shift-to-lane configuration"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D17",
+      "area": "Malformed or missing historical timestamps",
+      "status": "owner_confirmed_conservative_timestamp_handling",
+      "recommendation": {
+        "preserveRaw": "Retain exact raw source value and field.",
+        "normalize": "Convert to UTC only with explicit zone/offset or source-declared epoch unit.",
+        "ambiguous": "Missing, malformed, date-only or ambiguous local times remain unnormalized and are marked needs_review; never replace with migration time.",
+        "reporting": "Keep unresolved timestamps out of date-sensitive reporting until reviewed."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [
+        "Date-sensitive historical reporting for affected ambiguous records"
+      ],
+      "evidence": [
+        "Owner accepted conservative normalization proposal",
+        "Source collection/field profile still required to declare epoch units"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D18",
+      "area": "Application scope and retention for administrative patient/financial data (not clinical record content)",
+      "status": "owner_confirmed_application_is_administrative_financial_not_emr",
+      "recommendation": {
+        "applicationScope": "This is an administrative and financial application for patient identity/basic visit administration, billing, payments, stock and clinic finances. It is not the clinical medical-record application.",
+        "excludedClinicalContent": [
+          "diagnosis",
+          "clinical notes",
+          "treatment plan",
+          "medical examination results",
+          "clinical prescriptions/clinical history"
+        ],
+        "accountingDocuments": "Books, records and documents forming the basis of bookkeeping/accounting and electronic processing outputs are retained for at least 10 years where PP 50/2022 Article 11 applies to the clinic/taxpayer.",
+        "personalData": "Patient identity/contact data follows the Personal Data Protection Law: stop processing when the retention period or purpose ends, and erase/destroy when statutory conditions apply, subject to other legal retention duties and legal hold.",
+        "noBlanketRule": "Do not impose the electronic medical-record 25-year rule on every administrative/financial field in this application. Classify retention by data purpose and legal basis.",
+        "separateClinicObligation": "This application does not replace any separate Electronic Medical Record system/process required of a clinic under Permenkes 24/2022 Article 3."
+      },
+      "ownerMustConfirm": [
+        "Classify each patient/admin field and financial record against its actual purpose and statutory retention basis",
+        "Confirm separate clinical medical-record system/process is maintained outside this application"
+      ],
+      "blocks": [
+        "Automatic deletion/purge until a field-level retention schedule and legal hold process are approved"
+      ],
+      "evidence": [
+        "Owner-confirmed application scope",
+        "Data inventory and retention classification",
+        "Legal/accounting review before purge automation"
+      ],
+      "ownerApprovalStatus": "scope_confirmed_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D19",
+      "area": "Audit retention, export and legal hold",
+      "status": "owner_confirmed_minimum_one_year_audit_retention",
+      "recommendation": {
+        "auditLog": "Server-authored append-only audit; operational roles cannot edit/delete authoritative events.",
+        "retention": "Retain audit events for at least 1 year. If another applicable law, accounting/tax requirement, dispute, investigation or legal hold requires longer retention, retain for the longer required period. Do not automatically delete events under an active legal hold.",
+        "export": "Include range, actor, event type, target, request/correlation ID and integrity checksum; exporting itself creates an audit event.",
+        "legalHold": "Suspend purge for affected records while an investigation, dispute, audit or legal hold applies.",
+        "purge": "No automatic purge until the schedule and authority for each category have been approved."
+      },
+      "ownerMustConfirm": [],
+      "blocks": [
+        "Configure category-specific retention and longer legal/accounting holds; one year is a minimum, not permission to delete records subject to longer duties"
+      ],
+      "evidence": [
+        "Owner acceptance of append-only/category-specific/hold framework",
+        "Approved category-specific retention schedule"
+      ],
+      "ownerApprovalStatus": "approved_by_owner_in_chat_2026-11-17"
+    },
+    {
+      "id": "D20",
+      "area": "Authentication, identity mapping and recovery",
+      "status": "owner_confirmed_better_auth_tidb_managed_identity",
+      "recommendation": {
+        "provider": "Use Better Auth with TiDB as the application authentication/session store; the new system does not depend on Firebase Authentication for user login.",
+        "authority": "Backend validates sessions and resolves role/active state from server-owned records; never accept role, actor or user ID asserted by browser payload.",
+        "pimpinanUserManagement": "Pimpinan can register/create users, assign approved roles, update user identity, disable/reactivate accounts and initiate secure password reset/invitation workflows. No public self-registration.",
+        "protectedAccounts": "Preserve all five protected email identities and linked historical records. Do not silently merge identities or infer the role of nursalim422@gmail.com.",
+        "credentials": "Do not migrate or store Firebase passwords. Existing users activate/set a new password through a secure invitation or reset flow.",
+        "recovery": "Account recovery, email change, disable/reactivate and privileged role changes are explicit audited workflows. Pimpinan authority and emergency recovery path must be protected against lockout.",
+        "sessionSecurity": "Use secure server-managed sessions, HTTPS, secure HttpOnly cookies, rate limiting and session revocation."
+      },
+      "ownerMustConfirm": [
+        "Verify authoritative identity/profile/role mapping for the five protected accounts, especially nursalim422@gmail.com",
+        "Confirm emergency recovery procedure if the primary Pimpinan account is inaccessible"
+      ],
+      "blocks": [
+        "Account seeding until protected identity mapping is verified",
+        "Production auth cutover until recovery and session-revocation tests pass"
+      ],
+      "evidence": [
+        "Read-only Firebase Auth UID export",
+        "Read-only profile/role export",
+        "Deployed Functions and Firestore Rules snapshots",
+        "Owner-approved account matrix"
+      ],
+      "ownerApprovalStatus": "provider_and_user_management_approved_by_owner_in_chat_2026-11-17"
+    }
+  ],
+  "sourceEvidenceGates": [
+    "Deployed Firestore Rules snapshot and version",
+    "Deployed Firebase Functions source/version for transactional writes and bootstrap",
+    "Read-only Firebase Auth UID/profile/role export",
+    "Purchase-line to split-receipt to batch lineage samples",
+    "Historical timestamp/raw-value profile",
+    "Exact TiDB FK type/action/parent-key/child-index manifest and two-connection runtime tests"
+  ]
+}
